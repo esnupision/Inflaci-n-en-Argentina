@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inflacion anual de Argentina, 1980-2026</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f7f4;
+      --panel: #ffffff;
+      --ink: #1f2933;
+      --muted: #5b6470;
+      --grid: #d8ddd4;
+      --accent: #006d77;
+      --accent-2: #c24536;
+      --border: #d5d9d0;
+      --shadow: 0 18px 48px rgba(37, 44, 52, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    main {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    header {
+      padding: 22px clamp(16px, 4vw, 44px) 14px;
+      border-bottom: 1px solid var(--border);
+      background: #fbfbf8;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 34px);
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    .subhead {
+      margin: 8px 0 0;
+      color: var(--muted);
+      max-width: 980px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 18px;
+      padding: 18px clamp(16px, 4vw, 44px) 24px;
+    }
+
+    .chart-shell,
+    aside {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .chart-shell {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto minmax(430px, 1fr);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .zoom-buttons {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    button {
+      width: 34px;
+      height: 32px;
+      border: 0;
+      border-right: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      font: 700 17px/1 ui-sans-serif, system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    button:last-child {
+      border-right: 0;
+    }
+
+    button:hover {
+      background: #f0f3ef;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .stat strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    select {
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0 30px 0 10px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .plot-wrap {
+      position: relative;
+      min-height: 430px;
+      overflow: hidden;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 430px;
+    }
+
+    .band {
+      opacity: 0.2;
+    }
+
+    .grid-line {
+      stroke: var(--grid);
+      stroke-width: 1;
+    }
+
+    .axis {
+      stroke: #7c857c;
+      stroke-width: 1.1;
+    }
+
+    .tick-label {
+      fill: var(--muted);
+      font-size: 11px;
+    }
+
+    .pres-label {
+      fill: #39424d;
+      font-size: 11px;
+      font-weight: 700;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.82);
+      stroke-width: 3px;
+    }
+
+    .line {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.8;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+
+    .point {
+      fill: #ffffff;
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+
+    .point.peak {
+      stroke: var(--accent-2);
+      fill: #fff4ef;
+    }
+
+    .missing {
+      fill: #9da6a0;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .tooltip {
+      position: absolute;
+      z-index: 4;
+      pointer-events: none;
+      min-width: 220px;
+      padding: 10px 11px;
+      border: 1px solid rgba(31, 41, 51, 0.16);
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 12px 34px rgba(31, 41, 51, 0.18);
+      transform: translate(-50%, calc(-100% - 14px));
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+
+    .tooltip.visible {
+      opacity: 1;
+    }
+
+    .tooltip .year {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .tooltip .value {
+      margin-top: 2px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .tooltip .president {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    aside {
+      padding: 14px;
+      overflow: auto;
+      max-height: calc(100vh - 130px);
+    }
+
+    aside h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    .legend {
+      display: grid;
+      gap: 8px;
+    }
+
+    .legend-item {
+      display: grid;
+      grid-template-columns: 14px 1fr;
+      gap: 8px;
+      align-items: start;
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      margin-top: 1px;
+      border: 1px solid rgba(31, 41, 51, 0.15);
+    }
+
+    .legend-item span:last-child {
+      color: var(--muted);
+    }
+
+    .legend-item b {
+      color: var(--ink);
+    }
+
+    .note {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 920px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      aside {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .chart-shell {
+        grid-template-rows: auto minmax(520px, 1fr);
+      }
+
+      svg {
+        min-height: 520px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Inflacion anual de Argentina, 1980-2026</h1>
+      <p class="subhead">Variacion interanual del IPC al final del periodo. Las bandas de color muestran quien gobernaba en cada tramo; 2026 es una proyeccion del FMI WEO, no un dato cerrado.</p>
+    </header>
+
+    <section class="workspace">
+      <div class="chart-shell">
+        <div class="toolbar">
+          <div class="stats">
+            <div class="stat"><strong>Pico:</strong> 1989, 4,923.55%</div>
+            <div class="stat"><strong>Dato faltante:</strong> 2015-2016</div>
+            <div class="stat"><strong>Serie:</strong> 1980-2026</div>
+          </div>
+          <div class="controls">
+            <label>
+              Rango
+              <select id="rangeMode">
+                <option value="all">Todo</option>
+                <option value="last10">Ultimos 10 anos</option>
+                <option value="albertoMilei">Alberto vs Javier</option>
+                <option value="custom" hidden>Personalizado</option>
+              </select>
+            </label>
+            <label>
+              Escala
+              <select id="scaleMode">
+                <option value="compressed">Comprimida</option>
+                <option value="linear">Lineal ajustada</option>
+              </select>
+            </label>
+            <div class="zoom-buttons" aria-label="Controles de zoom">
+              <button id="zoomOut" type="button" title="Alejar">-</button>
+              <button id="zoomIn" type="button" title="Acercar">+</button>
+              <button id="panLeft" type="button" title="Mover a la izquierda">&#8249;</button>
+              <button id="panRight" type="button" title="Mover a la derecha">&#8250;</button>
+            </div>
+          </div>
+        </div>
+        <div class="plot-wrap" id="plotWrap">
+          <svg id="chart" role="img" aria-label="Grafico de inflacion anual de Argentina con periodos presidenciales"></svg>
+          <div class="tooltip" id="tooltip"></div>
+        </div>
+      </div>
+
+      <aside>
+        <h2>Presidentes y juntas</h2>
+        <div class="legend" id="legend"></div>
+        <div class="note">
+          Fuente de inflacion: FMI World Economic Outlook / DataMapper, indicador PCPIEPCH. Para Argentina, el FMI no reporta inflacion de fin de periodo en 2015-2016 por cambios y baja comparabilidad entre series de IPC. Las presidencias breves de diciembre de 2001 se agrupan como transicion institucional.
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const inflation = [
+      { year: 1980, value: 87.64 },
+      { year: 1981, value: 131.28 },
+      { year: 1982, value: 209.73 },
+      { year: 1983, value: 433.69 },
+      { year: 1984, value: 687.98 },
+      { year: 1985, value: 385.42 },
+      { year: 1986, value: 81.91 },
+      { year: 1987, value: 174.79 },
+      { year: 1988, value: 387.74 },
+      { year: 1989, value: 4923.55 },
+      { year: 1990, value: 1343.93 },
+      { year: 1991, value: 83.99 },
+      { year: 1992, value: 17.55 },
+      { year: 1993, value: 12.57 },
+      { year: 1994, value: 3.85 },
+      { year: 1995, value: 1.61 },
+      { year: 1996, value: 0.05 },
+      { year: 1997, value: 0.33 },
+      { year: 1998, value: 0.66 },
+      { year: 1999, value: -1.81 },
+      { year: 2000, value: -0.73 },
+      { year: 2001, value: -1.54 },
+      { year: 2002, value: 40.95 },
+      { year: 2003, value: 3.66 },
+      { year: 2004, value: 6.10 },
+      { year: 2005, value: 12.33 },
+      { year: 2006, value: 9.84 },
+      { year: 2007, value: 8.47 },
+      { year: 2008, value: 7.24 },
+      { year: 2009, value: 7.69 },
+      { year: 2010, value: 10.92 },
+      { year: 2011, value: 9.51 },
+      { year: 2012, value: 10.84 },
+      { year: 2013, value: 10.95 },
+      { year: 2014, value: 23.92 },
+      { year: 2015, value: null },
+      { year: 2016, value: null },
+      { year: 2017, value: 24.80 },
+      { year: 2018, value: 47.65 },
+      { year: 2019, value: 53.83 },
+      { year: 2020, value: 36.14 },
+      { year: 2021, value: 50.94 },
+      { year: 2022, value: 94.79 },
+      { year: 2023, value: 211.41 },
+      { year: 2024, value: 117.76 },
+      { year: 2025, value: 31.55 },
+      { year: 2026, value: 25.04, projected: true }
+    ];
+
+    const presidents = [
+      { name: "Jorge R. Videla", start: 1980.00, end: 1981.24, color: "#d8b365", label: "Videla" },
+      { name: "Roberto Viola", start: 1981.24, end: 1981.96, color: "#b8a56a", label: "Viola" },
+      { name: "Leopoldo Galtieri", start: 1981.96, end: 1982.49, color: "#a78f5a", label: "Galtieri" },
+      { name: "Reynaldo Bignone", start: 1982.49, end: 1983.94, color: "#8f7b50", label: "Bignone" },
+      { name: "Raul Alfonsin", start: 1983.94, end: 1989.52, color: "#80b1d3", label: "Alfonsin" },
+      { name: "Carlos Menem", start: 1989.52, end: 1999.94, color: "#8dd3c7", label: "Menem" },
+      { name: "Fernando de la Rua", start: 1999.94, end: 2001.97, color: "#bebada", label: "De la Rua" },
+      { name: "Transicion 2001", start: 2001.97, end: 2002.00, color: "#fdb462", label: "Transicion" },
+      { name: "Eduardo Duhalde", start: 2002.00, end: 2003.40, color: "#fb8072", label: "Duhalde" },
+      { name: "Nestor Kirchner", start: 2003.40, end: 2007.94, color: "#b3de69", label: "N. Kirchner" },
+      { name: "Cristina F. de Kirchner", start: 2007.94, end: 2015.94, color: "#fccde5", label: "C. Kirchner" },
+      { name: "Mauricio Macri", start: 2015.94, end: 2019.94, color: "#bc80bd", label: "Macri" },
+      { name: "Alberto Fernandez", start: 2019.94, end: 2023.94, color: "#ccebc5", label: "A. Fernandez" },
+      { name: "Javier Milei", start: 2023.94, end: 2026.99, color: "#ffed6f", label: "Milei" }
+    ];
+
+    const svg = document.getElementById("chart");
+    const wrap = document.getElementById("plotWrap");
+    const tooltip = document.getElementById("tooltip");
+    const scaleMode = document.getElementById("scaleMode");
+    const rangeMode = document.getElementById("rangeMode");
+    const zoomIn = document.getElementById("zoomIn");
+    const zoomOut = document.getElementById("zoomOut");
+    const panLeft = document.getElementById("panLeft");
+    const panRight = document.getElementById("panRight");
+    const legend = document.getElementById("legend");
+
+    let visibleRange = { min: 1980, max: 2026 };
+
+    const fmt = new Intl.NumberFormat("es-AR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    function signedLog(value) {
+      return Math.sign(value) * Math.log10(1 + Math.abs(value));
+    }
+
+    function niceTicks(min, max, count) {
+      const span = max - min;
+      const raw = span / Math.max(1, count);
+      const power = Math.pow(10, Math.floor(Math.log10(raw)));
+      const step = [1, 2, 5, 10].find(v => v * power >= raw) * power;
+      const start = Math.ceil(min / step) * step;
+      const ticks = [];
+      for (let value = start; value <= max + step * 0.5; value += step) {
+        ticks.push(Number(value.toFixed(8)));
+      }
+      return ticks;
+    }
+
+    function presidentForYear(year) {
+      const midYear = year + 0.99;
+      return presidents.find(p => midYear >= p.start && midYear <= p.end) || presidents[presidents.length - 1];
+    }
+
+    function clearSvg() {
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+    }
+
+    function setRange(min, max) {
+      const fullMin = 1980;
+      const fullMax = 2026;
+      let nextMin = Math.max(fullMin, min);
+      let nextMax = Math.min(fullMax, max);
+      if (nextMax - nextMin < 4) {
+        const mid = (nextMin + nextMax) / 2;
+        nextMin = Math.max(fullMin, mid - 2);
+        nextMax = Math.min(fullMax, mid + 2);
+      }
+      visibleRange = { min: nextMin, max: nextMax };
+      renderChart();
+    }
+
+    function zoom(factor) {
+      const { min, max } = visibleRange;
+      const mid = (min + max) / 2;
+      const span = (max - min) * factor;
+      setRange(mid - span / 2, mid + span / 2);
+      rangeMode.value = "custom";
+    }
+
+    function pan(direction) {
+      const span = visibleRange.max - visibleRange.min;
+      const shift = span * 0.22 * direction;
+      setRange(visibleRange.min + shift, visibleRange.max + shift);
+      rangeMode.value = "custom";
+    }
+
+    function el(name, attrs = {}, text) {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function renderLegend() {
+      legend.innerHTML = presidents.map(p => {
+        const start = Math.floor(p.start);
+        const end = Math.min(2026, Math.floor(p.end));
+        return `
+          <div class="legend-item">
+            <span class="swatch" style="background:${p.color}"></span>
+            <span><b>${p.name}</b><br>${start}-${end}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderChart() {
+      clearSvg();
+      const rect = wrap.getBoundingClientRect();
+      const width = Math.max(760, Math.floor(rect.width));
+      const height = Math.max(window.innerWidth <= 640 ? 520 : 430, Math.floor(rect.height));
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+      const margin = { top: 34, right: 24, bottom: 52, left: 72 };
+      const innerW = width - margin.left - margin.right;
+      const innerH = height - margin.top - margin.bottom;
+      const minYear = visibleRange.min;
+      const maxYear = visibleRange.max;
+      const visibleData = inflation.filter(d => d.year >= minYear && d.year <= maxYear);
+      const values = visibleData.filter(d => d.value !== null).map(d => d.value);
+      const mode = scaleMode.value;
+      const transform = mode === "compressed" ? signedLog : v => v;
+      const paddedMin = Math.min(...values);
+      const paddedMax = Math.max(...values);
+      const pad = mode === "linear" ? Math.max(2, (paddedMax - paddedMin) * 0.12) : 0;
+      const inverseTicks = mode === "compressed"
+        ? [-2, 0, 1, 10, 100, 1000, 5000]
+        : niceTicks(paddedMin - pad, paddedMax + pad, 7);
+      const transformedValues = values.map(transform);
+      const tickTransformed = inverseTicks.map(transform);
+      const yMin = Math.min(...transformedValues, ...tickTransformed);
+      const yMax = Math.max(...transformedValues, ...tickTransformed);
+      const x = year => margin.left + ((year - minYear) / (maxYear - minYear)) * innerW;
+      const y = value => {
+        const tv = transform(value);
+        return margin.top + (1 - (tv - yMin) / (yMax - yMin)) * innerH;
+      };
+
+      presidents.filter(p => p.end >= minYear && p.start <= maxYear).forEach((p, index) => {
+        const x1 = x(Math.max(minYear, p.start));
+        const x2 = x(Math.min(maxYear, p.end));
+        svg.appendChild(el("rect", {
+          class: "band",
+          x: x1,
+          y: margin.top,
+          width: Math.max(2, x2 - x1),
+          height: innerH,
+          fill: p.color
+        }));
+
+        const bandWidth = x2 - x1;
+        if (bandWidth > 42) {
+          const label = el("text", {
+            class: "pres-label",
+            x: x1 + bandWidth / 2,
+            y: margin.top + 17 + (index % 2) * 16,
+            "text-anchor": "middle"
+          }, p.label);
+          svg.appendChild(label);
+        }
+      });
+
+      inverseTicks.forEach(tick => {
+        const ty = y(tick);
+        svg.appendChild(el("line", {
+          class: "grid-line",
+          x1: margin.left,
+          y1: ty,
+          x2: width - margin.right,
+          y2: ty
+        }));
+        svg.appendChild(el("text", {
+          class: "tick-label",
+          x: margin.left - 10,
+          y: ty + 4,
+          "text-anchor": "end"
+        }, `${fmt.format(tick)}%`));
+      });
+
+      const yearSpan = maxYear - minYear;
+      const yearStep = yearSpan <= 10 ? 1 : yearSpan <= 22 ? 2 : 5;
+      const firstTick = Math.ceil(minYear / yearStep) * yearStep;
+      for (let year = firstTick; year <= maxYear; year += yearStep) {
+        const tx = x(year);
+        svg.appendChild(el("line", {
+          class: "grid-line",
+          x1: tx,
+          y1: margin.top,
+          x2: tx,
+          y2: margin.top + innerH
+        }));
+        svg.appendChild(el("text", {
+          class: "tick-label",
+          x: tx,
+          y: height - margin.bottom + 25,
+          "text-anchor": "middle"
+        }, year));
+      }
+
+      svg.appendChild(el("line", {
+        class: "axis",
+        x1: margin.left,
+        y1: margin.top + innerH,
+        x2: width - margin.right,
+        y2: margin.top + innerH
+      }));
+      svg.appendChild(el("line", {
+        class: "axis",
+        x1: margin.left,
+        y1: margin.top,
+        x2: margin.left,
+        y2: margin.top + innerH
+      }));
+
+      const chunks = [];
+      let current = [];
+      visibleData.forEach(d => {
+        if (d.value === null) {
+          if (current.length) chunks.push(current);
+          current = [];
+          return;
+        }
+        current.push(d);
+      });
+      if (current.length) chunks.push(current);
+
+      chunks.forEach(chunk => {
+        const path = chunk.map((d, index) => `${index ? "L" : "M"} ${x(d.year)} ${y(d.value)}`).join(" ");
+        svg.appendChild(el("path", { class: "line", d: path }));
+      });
+
+      visibleData.forEach(d => {
+        if (d.value === null) {
+          svg.appendChild(el("text", {
+            class: "missing",
+            x: x(d.year),
+            y: margin.top + innerH - 12,
+            "text-anchor": "middle"
+          }, "s/d"));
+          return;
+        }
+
+        const point = el("circle", {
+          class: `point ${d.value > 1000 ? "peak" : ""}`,
+          cx: x(d.year),
+          cy: y(d.value),
+          r: d.value > 1000 ? 5 : 4,
+          tabindex: 0,
+          "data-year": d.year
+        });
+        point.addEventListener("mouseenter", event => showTooltip(event, d, x(d.year), y(d.value)));
+        point.addEventListener("mousemove", event => showTooltip(event, d, x(d.year), y(d.value)));
+        point.addEventListener("mouseleave", hideTooltip);
+        point.addEventListener("focus", event => showTooltip(event, d, x(d.year), y(d.value)));
+        point.addEventListener("blur", hideTooltip);
+        svg.appendChild(point);
+      });
+
+      svg.appendChild(el("text", {
+        class: "tick-label",
+        x: margin.left,
+        y: 18
+      }, mode === "compressed" ? "Escala comprimida: permite comparar crisis y anos normales" : "Escala lineal ajustada al rango visible"));
+    }
+
+    function showTooltip(event, datum, chartX, chartY) {
+      const president = presidentForYear(datum.year);
+      tooltip.innerHTML = `
+        <div class="year">${datum.year}${datum.projected ? " · proyeccion" : ""}</div>
+        <div class="value">${fmt.format(datum.value)}%</div>
+        <div class="president">${president.name}</div>
+      `;
+      tooltip.classList.add("visible");
+      tooltip.style.left = `${chartX}px`;
+      tooltip.style.top = `${chartY}px`;
+    }
+
+    function hideTooltip() {
+      tooltip.classList.remove("visible");
+    }
+
+    renderLegend();
+    renderChart();
+    scaleMode.addEventListener("change", renderChart);
+    rangeMode.addEventListener("change", () => {
+      if (rangeMode.value === "all") setRange(1980, 2026);
+      if (rangeMode.value === "last10") setRange(2017, 2026);
+      if (rangeMode.value === "albertoMilei") {
+        scaleMode.value = "linear";
+        setRange(2020, 2026);
+      }
+    });
+    zoomIn.addEventListener("click", () => zoom(0.65));
+    zoomOut.addEventListener("click", () => zoom(1.45));
+    panLeft.addEventListener("click", () => pan(-1));
+    panRight.addEventListener("click", () => pan(1));
+    wrap.addEventListener("wheel", event => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      zoom(event.deltaY > 0 ? 1.18 : 0.85);
+    }, { passive: false });
+    window.addEventListener("resize", renderChart);
+  </script>
+</body>
+</html>
